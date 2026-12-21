@@ -1,0 +1,53 @@
+# Stochastic Adhesion & Wall-Bond Heterogeneity Simulations (`bt20_prob` & `dist`)
+
+Everything needed to reproduce the simulations investigating stochastic cell-wall bond formation and mechanical property heterogeneity for single BT20 circulating tumor cells ($N_p = 1$) and two-cell clusters ($N_p = 2$) rolling along a microtube wall under shear flow ($1\text{ dyn/cm}^2$ / $0.1\text{ Pa}$).
+
+This directory reproduces all results reported in **Section 3.2 (Influence of stochastic bond formation and mechanical heterogeneity)** of the following manuscript:
+
+> **Modeling the near-wall transport and adhesion dynamics of circulating tumor cells and their clusters in shear flow**  
+> Emmanuel Izuchukwu Ezeobidi, Agnieszka Truszkowska
+
+---
+
+## Directory Structure
+
+* `bt20_prob/` — Simulations isolating **probabilistic cell-wall bond formation** ($p \in \{0.0, 0.25, 0.50, 0.75, 1.00\}$) with deterministic/constant bond mechanical properties ($\sigma = 0$), using the calibrated baseline BT20 parameters.
+* `dist/` — Simulations combining **probabilistic cell-wall bond formation** ($p \in \{0.25, 0.50, 0.75, 1.00\}$) with **Gaussian-distributed wall-bond properties** ($K_n^{cw}, K_s^{cw}, \sigma_{\text{crit}}^{cw}, \tau_{\text{crit}}^{cw}$ scaled by $\mathcal{N}(\mu=1, \sigma^2)$ for $\sigma \in \{0.05, 0.10, 0.20\}$).
+
+---
+
+## Running the Simulations
+
+Navigate into either subdirectory (`bt20_prob/` or `dist/`) and run the driver script to compile the solver and execute all parameter combinations ($N_p \in \{1, 2\}$, $100$ realizations per configuration):
+
+```bash
+python3 run_simulations.py
+```
+
+---
+
+## Post-Processing Scripts
+
+After the simulations complete, use the following scripts inside each subdirectory to analyze the outputs and generate figures:
+
+* `get_statistics.py` — Computes steady-state ($t \ge 3.0\text{ s}$) mean streamwise rolling velocities and population standard deviations across formation probabilities $p$ and Gaussian standard deviations $\sigma$ (reproducing **Figure 5**).
+* `time_evolution.py` — Plots representative instantaneous streamwise velocity time series ($t \in [0, 35]\text{ s}$) comparing single cells and 2-cell clusters across stochasticity regimes (reproducing **Figure 6**).
+* `failure_statistics.py` — Calculates wall-bond and intercellular-bond rupture counts per cell per realization and failure mode distributions.
+
+---
+
+## Core Solver and Input Files (No Modification Needed)
+
+Each subdirectory contains the underlying simulation engine and configuration files invoked automatically by `run_simulations.py`:
+
+* `simulation.cpp` — Core C++ discrete-element / Vicsek solver configured with probabilistic wall-bond formation (`bt20_prob`) and Gaussian property scaling (`dist`).
+* `compilation.py` — Compiles `simulation.cpp`.
+* `make_initial.py` — Generates the perturbed initial cell positions near the upstream inlet ($x \approx 2a_c$) from the wall-contact template.
+* `parameters.txt` — Baseline calibrated BT20 input parameters, wall-bond formation probability, and Gaussian distribution parameters ($\mu, \sigma$), swept automatically by `run_simulations.py`.
+
+Source of the baseline experimental benchmark data:
+
+> King, M.R., Phillips, K.G., Mitrugno, A., Lee, T.R., de Guillebon, A.M., Chandrasekaran, S., McGuire, M.J., Carr, R.T., Baker-Groberg, S.M., Rigg, R.A., Kolatkar, A., Luttgen, M., Bethel, K., Kuhn, P., Decuzzi, P., McCarty, O.J.T. (2015).  
+> *A physical sciences network characterization of circulating tumor cell aggregate transport.*  
+> American Journal of Physiology-Cell Physiology, 308(10), C792–C802.  
+> https://doi.org/10.1152/ajpcell.00346.2014

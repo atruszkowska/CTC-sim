@@ -199,7 +199,8 @@ public:
 	/// @param dist_to_bon - bonds will be made between cells at that and smaller distance
 	size_t install_wall_bonds(const double _k_n, const double _k_s, const double _sigma_max, 
             const double _tau_max, const double _R_bond, const double dist_to_bond, 
-			const double max_wall_bond_len = 1e3);
+			const double max_wall_bond_len = 1e3, const double wall_prob = 1.0, 
+			const std::vector<double> _gaussian = {});
 
 	//
 	// Simulation
@@ -425,6 +426,9 @@ private:
 	// Failure mode vector (0 - bond failed in tension, 1 - in shear)
 	// Each inner vector are bonds that failed at that particular time
 	std::vector<std::vector<int>> wall_bond_failure_mode;
+	// Vector with Gaussian dist parameters for wall bond properties 
+	// (mean, standard deviation)
+	std::vector<double> gaussian;
 
 	//
 	// Methods

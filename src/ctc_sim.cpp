@@ -441,7 +441,7 @@ size_t CTC_sim::install_bonds(const double _k_n, const double _k_s, const double
 // Find and initialize cell-wall bonds
 size_t CTC_sim::install_wall_bonds(const double _k_n, const double _k_s, const double _sigma_max, 
             const double _tau_max, const double _R_bond, const double dist_to_bond,  
-			const double max_wall_bond_len)
+			const double max_wall_bond_len, const double wall_prob, const std::vector<double> _gaussian)
 {
 	// Empty all existing wall bond-related structures
     wall_bonds.clear();
@@ -460,6 +460,10 @@ size_t CTC_sim::install_wall_bonds(const double _k_n, const double _k_s, const d
 
 	// Store max allowable bond length
 	max_wall_bond_dist = max_wall_bond_len;
+	// Formation probability
+	wall_form_prob = wall_prob;
+	// Gaussian distribution of properties
+	gaussian = _gaussian;
 
 	// Compute the distance between particles and the wall
 	for (size_t ip = 0; ip < particles.size(); ++ip) 
@@ -483,12 +487,24 @@ size_t CTC_sim::install_wall_bonds(const double _k_n, const double _k_s, const d
 			dsq = dx*dx + dy*dy;
 
 			// If particles are close enough, form a bond 
-			if (dsq <= dist_to_bond*dist_to_bond) 
+			if ((dsq <= dist_to_bond*dist_to_bond) && (rng.get_random(0,1) < wall_form_prob)) 
 			{
 				std::string pair = std::to_string(ip) + "-wall";
 				wall_bonded_pairs.insert(pair);
 			
-				Wall_bond temp_bond(_k_n, _k_s, _sigma_max, _tau_max, _R_bond, ip, {xj, yj});
+				if (!gaussian.empty())
+				{
+					phi = rng.get_random_normal(gaussian.at(0), gaussian.at(1));
+				} else {
+					phi = 1.0;
+				}
+
+				k_n = _k_n*phi;
+				k_s = _k_s*phi;
+				sigma_max = _sigma_max*phi;
+				tau_max = _tau_max*phi;
+
+				Wall_bond temp_bond(k_n, k_s, sigma_max, tau_max, _R_bond, ip, {xj, yj});
 				wall_bonds.push_back(temp_bond);
 
 				particles.at(ip)->set_wall_bond(true); 
@@ -578,7 +594,11 @@ void CTC_sim::reinstall_wall_bonds(const double _k_n, const double _k_s, const d
 	double dx = 0.0, dy = 0.0, dsq = 0.0;
 	// Coordinates of walls
 	std::vector<double> walls = geom.get_box_limits();
-	std::vector<double> y_coords{0,3};
+	std::vector<double> y_coords{1,3};
+	// Optional weighting
+	double phi = 1.0;
+	// Bond properties
+	double k_n = 0.0, k_s = 0.0, sigma_max = 0.0, tau_max = 0.0;
 
 	// Compute the distance between particles
 	for (size_t ip = 0; ip < particles.size(); ++ip) 
@@ -602,14 +622,27 @@ void CTC_sim::reinstall_wall_bonds(const double _k_n, const double _k_s, const d
 			dsq = dx*dx + dy*dy;
 
 			// If particle and wall are close enough and the bond is not present, form a bond 
-			if (dsq <= dist_to_bond*dist_to_bond) 
+			if (dsq <= dist_to_bond*dist_to_bond && (rng.get_random(0,1) < wall_form_prob)) 
 			{
 				std::string pair = std::to_string(ip) + "-wall";
 				if (wall_bonded_pairs.count(pair) == 0)
 				{
 					// If this bond does not exist 
 					wall_bonded_pairs.insert(pair);
-					Wall_bond temp_bond(_k_n, _k_s, _sigma_max, _tau_max, _R_bond, ip, {xj, yj});
+				
+					if (!gaussian.empty())
+					{
+						phi = rng.get_random_normal(gaussian.at(0), gaussian.at(1));
+					} else {
+						phi = 1.0;
+					}
+
+					k_n = _k_n*phi;
+					k_s = _k_s*phi;
+					sigma_max = _sigma_max*phi;
+					tau_max = _tau_max*phi;
+
+					Wall_bond temp_bond(k_n, k_s, sigma_max, tau_max, _R_bond, ip, {xj, yj});
 					wall_bonds.push_back(temp_bond);
 
 					particles.at(ip)->set_wall_bond(true);
