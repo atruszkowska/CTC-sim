@@ -1,43 +1,58 @@
-Everything needed to reproduce the simulations of CTC and CTC clusters in a microfluidic channel
-at four different shear stress levels (including 0), calibrated with experimental data. 
+# Calibration Simulations
 
-This set reproduces all the results reported in Section 3.1 Calibration results in the 
-following preprint:
+Everything needed to reproduce the simulations of single circulating tumor cells (CTCs) and CTC clusters ($N_p \in \{1, 2, 3, 4, 5\}$) rolling and adhering along a microtube wall under shear flow ($1\text{ dyn/cm}^2$ / $0.1\text{ Pa}$), calibrated against experimental data across three breast cancer phenotypes.
+
+This directory contains three subdirectories—one for each phenotype (`BT20`, `Co-culture`, and `MCF7`)—and reproduces all results reported in **Section 3.1 (Calibration results)** of the following manuscript:
+
+> **Modeling the near-wall transport and adhesion dynamics of circulating tumor cells and their clusters in shear flow**  
+> Emmanuel Izuchukwu Ezeobidi, Agnieszka Truszkowska
+
+Source of the calibration data:
+
+> King, M.R., Phillips, K.G., Mitrugno, A., Lee, T.R., de Guillebon, A.M., Chandrasekaran, S., McGuire, M.J., Carr, R.T., Baker-Groberg, S.M., Rigg, R.A., Kolatkar, A., Luttgen, M., Bethel, K., Kuhn, P., Decuzzi, P., McCarty, O.J.T. (2015).  
+> *A physical sciences network characterization of circulating tumor cell aggregate transport.*  
+> American Journal of Physiology-Cell Physiology, 308(10), C792–C802.  
+> https://doi.org/10.1152/ajpcell.00346.2014
+
+---
+
+## Directory Structure
+
+* `BT20/` — Calibrated parameters and scripts for strongly adherent BT20 cells (experimental target velocity: $2.3 \pm 1.1\ \mu\text{m/s}$).
+* `Co-culture/` — Calibrated parameters and scripts for intermediate Co-culture cells (experimental target velocity: $4.6 \pm 1.7\ \mu\text{m/s}$).
+* `MCF7/` — Calibrated parameters and scripts for weakly adherent MCF7 cells (experimental target velocity: $7.1 \pm 3.3\ \mu\text{m/s}$).
+
+---
+
+## Running the Simulations
+
+Navigate into any phenotype subdirectory (`BT20/`, `Co-culture/`, or `MCF7/`) and execute the driver script to compile the solver and run all cluster sizes ($N_p = 1$ to $5$, $100$ realizations each):
+
+```bash
+python3 run_parametric.py
+```
+
+---
+
+## Post-Processing Scripts
+
+After the simulations complete, use the following scripts inside each phenotype subdirectory to analyze the outputs and generate figures:
+
+* `get_statistics.py` — Computes steady-state ($t \ge 3.0\text{ s}$) mean streamwise rolling velocities and population standard deviations across all realizations and cluster sizes (reproducing **Table 3** and **Figure 3**).
+* `time_evolution.py` — Plots the time series of cell-averaged instantaneous streamwise velocities across individual realizations and highlights representative trajectories (reproducing **Figure 2**).
+* `failure_statistics.py` — Calculates the average number of wall-bond and intercellular-bond ruptures per cell per realization, along with the breakdown of failure modes (shear vs. elongation).
+* `cluster_maps.py` — Generates spatial snapshots and centroid trajectories of cells and clusters migrating along the wall at select time points (reproducing **Figure 4**).
+
+---
+
+## Core Solver and Input Files (No Modification Needed)
+
+Each phenotype subdirectory also contains the underlying simulation engine and configuration files invoked automatically by `run_simulations.py`:
+
+* `simulation.cpp` — Core C++ discrete-element / Vicsek solver for setting up and running the near-wall transport simulations across all realizations.
+* `compilation.py` — Compiles `simulation.cpp`.
+* `make_initial.py` — Generates the perturbed initial cell positions near the upstream inlet ($x \approx 2a_c$) from the 5-cell wall-contact template.
+* `parameters.txt` — Model input parameters (cell geometry, fluid properties, calibrated bond stiffnesses/strengths, and lift coefficients; cluster sizes are iterated automatically by `run_simulations.py`).
+* `experimental_velocities.txt` — Experimental mean rolling velocities and standard deviations from:
 
 
-
-
-To run all conditions, simply run run_simulations.py. For instance as 
-
-python3 run_simulations.py
-
-in our case. 
-
-Then use the following scripts for post-processing:
-
-cluster_maps.py - visualizations of cells and clusters inside the channel at select times
-
-get_statistics.py - statistics on area ratios, cluster numbers, and sizes. Statistics are averages and standard deviations over averages across each realizations. Specifically, time averages across a predefined time window in every individual realization. Cluster sizes are calculated only from existing clusters.
-
-failure_statistics.py - %bonds that failed in tension, shear, and alongation. Average over all realizations.
-
-single_realization.py - time evolution of the above three properties for one realization that is closest to the ensemble average w.r.t. its area ratio; it indicates the averaging interval.
-
-time_evolution.py - time evolution of the three properties (ratios, numbers, sizes) for each realization and their instantenous average across all realizations.
-
-Other files (that do not need modification)
-
-simulation.cpp - core C++ code for setting up and running a simulation (and all realizations)
-
-make_initial.py - creates initial configuration i.e. spatial distribution of single cells and clusters of various sizes
-
-compilation.py - compiles the C++ code
-
-parameters.txt - all input parameters (with changes set by the run_simulations.py driver)
-
-experimental_area.txt - area ratios (in %) for each wall shear stress scenario (0, 2, 5, and 20) from 
-
-Marrella A, Fedi A, Varani G, et al (2021) 
-High blood flow shear stress values are associated with circulating tumor cells cluster disaggregation in a multi-channel microfluidic device.
-PLoS One 16(1):e0245536. 
-https://doi.org/10.1371/journal.pone.0245536   
