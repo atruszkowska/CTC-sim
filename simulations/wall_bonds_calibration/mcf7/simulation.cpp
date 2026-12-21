@@ -1,4 +1,4 @@
-#include "../../../include/CTC-sim.h"
+#include "../../include/ctc_sim.h"
 
 /*****************************************************
  * 
@@ -40,7 +40,7 @@ int main() {
 	// y component
 	auto vel_y = [](double x, double y) { return 0.0; };
 
-	// External intialization (realization #1)
+	// External initialization (realization #1)
 	int ini_result = 1;
 	while (ini_result != 0) 
 	{
@@ -64,7 +64,7 @@ int main() {
 	file.close();
 	
 	// API
-	Easy_flow eflow(vel_x, vel_y);
+	CTC_sim ctc_sim(vel_x, vel_y);
 
 	// Time step
 	double dt = particle_parameters.at("Time step");
@@ -74,28 +74,28 @@ int main() {
 	size_t collect_every = static_cast<size_t>(particle_parameters.at("Data collection interval")/dt);
 
 	// Noise and time step
-	eflow.set_time_and_noise(dt, particle_parameters.at("Amplitude of noise"));
+	ctc_sim.set_time_and_noise(dt, particle_parameters.at("Amplitude of noise"));
 	// Set up the lift force coefficients
-	eflow.set_lift_force_coefficient(particle_parameters.at("Single cell lift coefficient"),
+	ctc_sim.set_lift_force_coefficient(particle_parameters.at("Single cell lift coefficient"),
 				particle_parameters.at("Cell cluster lift coefficient"));
 
 	// Geometry and boundary conditions
 	std::string x_type{"periodic"}, y_type{"walls"};
-	eflow.create_rectangular_enclosure(particle_parameters.at("Domain length x"), 
+	ctc_sim.create_rectangular_enclosure(particle_parameters.at("Domain length x"), 
 								particle_parameters.at("Pipe diameter"),
 								particle_parameters.at("Domain center x"), 
 								particle_parameters.at("Domain center y"));
-	eflow.set_mixed_boundary_conditions(x_type, y_type, 
+	ctc_sim.set_mixed_boundary_conditions(x_type, y_type, 
 					particle_parameters.at("Minimum allowable distance with wall"));
-	eflow.set_mixed_distances(x_type, "walls");
+	ctc_sim.set_mixed_distances(x_type, "walls");
 
 	// Initialize particles and bonds
 	const std::string bond_type = "linear";
-	eflow.initialize_particles_from_list(particle_parameters.at("Number of particles"), 
+	ctc_sim.initialize_particles_from_list(particle_parameters.at("Number of particles"), 
 			x_ini, y_ini, particle_parameters.at("Velocity magnitude"), 
 			particle_parameters.at("Cell mass"));
 
-	eflow.install_bonds(particle_parameters.at("Bond normal stiffness"), 
+	ctc_sim.install_bonds(particle_parameters.at("Bond normal stiffness"), 
 						particle_parameters.at("Bond shear stiffness"),
 						particle_parameters.at("Bond normal strength"),
 						particle_parameters.at("Bond shear strength"),
@@ -103,7 +103,7 @@ int main() {
 						particle_parameters.at("Bond max gap"),
 						particle_parameters.at("Max bond distance"), bond_type);
 
-	eflow.install_wall_bonds(particle_parameters.at("Wall bond normal stiffness"), 
+	ctc_sim.install_wall_bonds(particle_parameters.at("Wall bond normal stiffness"), 
 						particle_parameters.at("Wall bond shear stiffness"),
 						particle_parameters.at("Wall bond normal strength"),
 						particle_parameters.at("Wall bond shear strength"),
@@ -142,13 +142,13 @@ int main() {
 	{
 		
 		// Obtain valid set of particle pointers and bond references for this repetition
-		const std::vector<std::unique_ptr<Particle>>& particles = eflow.get_particles();
+		const std::vector<std::unique_ptr<Particle>>& particles = ctc_sim.get_particles();
 		// Bond pair data 
-		const auto& bond_pairs = eflow.get_bonded_pairs_IDs();
-		const auto& wall_bond_pairs = eflow.get_wall_bonded_pairs_IDs();
+		const auto& bond_pairs = ctc_sim.get_bonded_pairs_IDs();
+		const auto& wall_bond_pairs = ctc_sim.get_wall_bonded_pairs_IDs();
 
 		// Enforce boundary conditions
-		eflow.apply_mixed_boundary_conditions();
+		ctc_sim.apply_mixed_boundary_conditions();
 		
 		// Collect the initial x, y coordinates of particles
 		for (size_t ip = 0; ip < particles.size(); ++ip) 
@@ -175,34 +175,34 @@ int main() {
 		{	
 	
 			// Align heading with neighboring cells
-			eflow.compute_average_heading(particle_parameters.at("Interaction radius"),
+			ctc_sim.compute_average_heading(particle_parameters.at("Interaction radius"),
 					needs_external_flow);
 	
 			// Update particle positions
-			eflow.propagate_particles(needs_external_flow);
+			ctc_sim.propagate_particles(needs_external_flow);
 	
 			// Compute bond forces, check for failure, add contributions
-			eflow.process_bonds();			
+			ctc_sim.process_bonds();			
 	
 		 	// Compute bond forces, check for failure, add contributions
-			eflow.process_wall_bonds();		
+			ctc_sim.process_wall_bonds();		
 
 			// Save active bond count
-			eflow.track_bonds();
+			ctc_sim.track_bonds();
 
 			// Lift force
-			eflow.add_lift_force(particle_parameters.at("Particle radius"),
+			ctc_sim.add_lift_force(particle_parameters.at("Particle radius"),
 				particle_parameters.at("Density of the fluid"),
 				particle_parameters.at("Viscosity of the fluid"));
 
 			// Update everything for this step
-			eflow.update_positions_and_headings();
+			ctc_sim.update_positions_and_headings();
 
 			// Adjust positions to avoid overlap
-			eflow.remove_particle_overlaps(particle_parameters.at("Minimum allowable particle distance"));
+			ctc_sim.remove_particle_overlaps(particle_parameters.at("Minimum allowable particle distance"));
 
 			// Enforce boundary conditions
-			eflow.apply_mixed_boundary_conditions();
+			ctc_sim.apply_mixed_boundary_conditions();
 
 			// Collect x, y coordinates of particles for specific time step in each realization
 			if ((it % collect_every == 0) || (it == max_steps)) {
@@ -226,14 +226,14 @@ int main() {
 
 
 			// Install new bonds between cells and walls if any
-			eflow.reinstall_bonds(particle_parameters.at("Bond normal stiffness"), 
+			ctc_sim.reinstall_bonds(particle_parameters.at("Bond normal stiffness"), 
 						particle_parameters.at("Bond shear stiffness"),
 						particle_parameters.at("Bond normal strength"),
 						particle_parameters.at("Bond shear strength"),
 						particle_parameters.at("Particle radius"),
 						particle_parameters.at("Bond max gap"));
 
-			eflow.reinstall_wall_bonds(particle_parameters.at("Wall bond normal stiffness"), 
+			ctc_sim.reinstall_wall_bonds(particle_parameters.at("Wall bond normal stiffness"), 
 						particle_parameters.at("Wall bond shear stiffness"),
 						particle_parameters.at("Wall bond normal strength"),
 						particle_parameters.at("Wall bond shear strength"),
@@ -242,15 +242,15 @@ int main() {
 	
 		}
 
-		// Snapshot this realizations bond failure modes 
-		for (const auto& batch : eflow.get_failure_mode_data())
+		// Snapshot this realization's bond failure modes 
+		for (const auto& batch : ctc_sim.get_failure_mode_data())
 		{
 			for (int code : batch)
 			{
 				all_bond_failures.push_back(code);
 			}
 		}
-		for (const auto& batch : eflow.get_wall_failure_mode_data())
+		for (const auto& batch : ctc_sim.get_wall_failure_mode_data())
 		{
 			for (int code : batch)
 			{
@@ -258,7 +258,7 @@ int main() {
 			}
 		}
 
-		// External intialization (realizations > 1)
+		// External initialization (realizations > 1)
 		int ini_result = 1;
 		while (ini_result != 0) 
 		{
@@ -284,19 +284,19 @@ int main() {
 		file.close();
 
 		// Re-initialize positions and heading angles
-		eflow.reinitialize_particles_from_list(particle_parameters.at("Number of particles"), 
+		ctc_sim.reinitialize_particles_from_list(particle_parameters.at("Number of particles"), 
 				x_ini, y_ini, particle_parameters.at("Velocity magnitude"), 
 				particle_parameters.at("Cell mass"));
 		
 		// Reinstall bonds
-		eflow.install_bonds(particle_parameters.at("Bond normal stiffness"), 
+		ctc_sim.install_bonds(particle_parameters.at("Bond normal stiffness"), 
 						particle_parameters.at("Bond shear stiffness"),
 						particle_parameters.at("Bond normal strength"),
 						particle_parameters.at("Bond shear strength"),
 						particle_parameters.at("Particle radius"),
 						particle_parameters.at("Bond max gap"),
 						particle_parameters.at("Max bond distance"), bond_type);
-		eflow.install_wall_bonds(particle_parameters.at("Wall bond normal stiffness"), 
+		ctc_sim.install_wall_bonds(particle_parameters.at("Wall bond normal stiffness"), 
 						particle_parameters.at("Wall bond shear stiffness"),
 						particle_parameters.at("Wall bond normal strength"),
 						particle_parameters.at("Wall bond shear strength"),
@@ -326,8 +326,7 @@ int main() {
 
 	// Save the results to file
 	std::string fpos = "results.txt";
-	Easy_IO eflow_io(fpos);
-	eflow_io.write_vector<double>({particle_info});
-	std::move(eflow_io);
+	Easy_IO ctc_sim_io(fpos);
+	ctc_sim_io.write_vector<double>({particle_info});
 	
 }
